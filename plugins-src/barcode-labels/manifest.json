@@ -1,0 +1,30 @@
+{
+  "id": "barcode-labels",
+  "name": "Generator etykiet EAN-13 (A4)",
+  "version": "1.0.0",
+  "description": "Generuje i drukuje arkusze A4 z kodami kreskowymi EAN-13 produktów do wycięcia i naklejenia na artykuły lub zabawki w trybie edukacyjnym.",
+  "author": "HubsysPL",
+  "license": "MIT",
+  "entry": "",
+  "launchUrl": "/plugins/barcode-labels/app",
+  "minAppVersion": "1.5.0",
+  "bundled": false,
+  "defaultEnabled": false,
+  "permissions": [
+    "settings:read",
+    "routes:register"
+  ],
+  "config": {
+    "columns": {
+      "type": "enum",
+      "label": "Liczba kolumn na arkuszu A4",
+      "options": ["2", "3", "4"],
+      "default": "3"
+    },
+    "showPrice": {
+      "type": "boolean",
+      "label": "Pokazuj cenę na etykiecie",
+      "default": true
+    }
+  }
+}

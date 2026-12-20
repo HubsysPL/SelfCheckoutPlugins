@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Waga USB / HX711 — Self Checkout Simulator</title>
+    <link href="/assets/vendor/bootstrap.min.css" rel="stylesheet">
+    <link href="/src/themes.css" rel="stylesheet">
+    <script src="/src/themes.js"></script>
+    <script>if (window.SCSTheme) window.SCSTheme.initTheme('admin');</script>
+    <style>
+        body { background: var(--scs-bg, #f1f5f9); color: var(--scs-text, #0f172a); }
+        .weight-readout {
+            font-size: 3.4rem;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            padding: 24px;
+            border-radius: 16px;
+            background: var(--scs-surface-alt, #f8fafc);
+            border: 2px solid var(--scs-border, #e2e8f0);
+            text-align: center;
+        }
+        .log-box {
+            font-family: ui-monospace, monospace;
+            font-size: 0.78rem;
+            background: var(--scs-surface-alt, #f8fafc);
+            border: 1px solid var(--scs-border, #e2e8f0);
+            border-radius: 10px;
+            padding: 10px;
+            max-height: 180px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-4" style="max-width: 780px;">
+        <div class="card p-4 mb-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h4 class="mb-0">⚖️ Waga USB / HX711 (Web Serial)</h4>
+                    <div class="small text-muted">Odczyt masy z belki HX711 (Arduino/ESP32) lub wagi RS232 przez adapter USB-FTDI.</div>
+                </div>
+                <a href="/admin" class="btn btn-sm btn-outline-secondary">← Panel Admina</a>
+            </div>
+            <div class="weight-readout mb-3" id="weightReadout">0.000 kg</div>
+            <div class="row g-2 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label small mb-1">Prędkość (baud)</label>
+                    <select id="baudRate" class="form-select form-select-sm">
+                        <option value="9600" selected>9600</option>
+                        <option value="57600">57600</option>
+                        <option value="115200">115200</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small mb-1">Jednostka</label>
+                    <select id="unitSelect" class="form-select form-select-sm" onchange="renderWeight()">
+                        <option value="kg" selected>Kilogramy (kg)</option>
+                        <option value="g">Gramy (g)</option>
+                    </select>
+                </div>
+                <div class="col-md-6 d-flex gap-2 justify-content-md-end flex-wrap">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="connectScale()">🔌 Połącz z wagą</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="tareScale()">⚖️ Taruj (Zero)</button>
+                    <button type="button" class="btn btn-outline-primary btn-sm" onclick="copyWeight()">📋 Kopiuj wynik</button>
+                </div>
+            </div>
+            <div class="mt-3 small">Status: <strong id="scaleStatus" class="text-danger">Rozłączona</strong></div>
+        </div>
+
+        <div class="card p-3">
+            <h6 class="mb-2">Surowe ramki z portu szeregowego</h6>
+            <div id="logBox" class="log-box">Oczekiwanie na połączenie z wagą USB...</div>
+        </div>
+    </div>
+
+    <script>
+        let port = null;
+        let rawKg = 0;
+        let tareOffsetKg = 0;
+
+        function log(msg) {
+            const box = document.getElementById('logBox');
+            box.innerHTML = `<div>${msg}</div>` + box.innerHTML.split('</div>').slice(0, 25).join('</div>');
+        }
+
+        function renderWeight() {
+            const netKg = Math.max(0, rawKg - tareOffsetKg);
+            const unit = document.getElementById('unitSelect').value;
+            const el = document.getElementById('weightReadout');
+            el.textContent = unit === 'g'
+                ? `${Math.round(netKg * 1000)} g`
+                : `${netKg.toFixed(3)} kg`;
+        }
+
+        function tareScale() {
+            tareOffsetKg = rawKg;
+            renderWeight();
+            log('Wykonano tarowanie programowe (zero).');
+        }
+
+        async function copyWeight() {
+            const netKg = Math.max(0, rawKg - tareOffsetKg);
+            await navigator.clipboard?.writeText(netKg.toFixed(3));
+            log(`Skopiowano ${netKg.toFixed(3)} kg do schowka.`);
+        }
+
+        function parseWeightLine(line) {
+            const clean = String(line || '').trim();
+            if (!clean) return;
+            const match = clean.match(/(-?\d+(?:[.,]\d+)?)\s*(kg|g)?/i);
+            if (!match) return;
+            let val = Number(match[1].replace(',', '.'));
+            if (!Number.isFinite(val)) return;
+            if ((match[2] || '').toLowerCase() === 'g') val = val / 1000;
+            rawKg = val;
+            renderWeight();
+        }
+
+        async function connectScale() {
+            if (!('serial' in navigator)) {
+                log('Ta przeglądarka nie obsługuje Web Serial API. Użyj Chrome / Edge / Electron.');
+                return;
+            }
+            try {
+                port = await navigator.serial.requestPort();
+                await port.open({ baudRate: Number(document.getElementById('baudRate').value) || 9600 });
+                document.getElementById('scaleStatus').textContent = 'Połączona';
+                document.getElementById('scaleStatus').className = 'text-success';
+                log('Połączono z wagą.');
+                const decoder = new TextDecoderStream();
+                port.readable.pipeTo(decoder.writable);
+                const reader = decoder.readable.getReader();
+                let buffer = '';
+                while (true) {
+                    const { value, done } = await reader.read();
+                    if (done) break;
+                    buffer += value;
+                    const lines = buffer.split(/\r?\n/);
+                    buffer = lines.pop() || '';
+                    for (const line of lines) {
+                        if (line.trim()) log(line.trim());
+                        parseWeightLine(line);
+                    }
+                }
+            } catch (err) {
+                log('Błąd połączenia: ' + (err.message || err));
+            }
+        }
+
+        (async () => {
+            try {
+                const res = await fetch('/api/plugins/enabled');
+                const self = ((await res.json()).data || []).find(p => p.id === 'usb-scale-bridge');
+                if (self?.config) {
+                    if (self.config.baudRate) document.getElementById('baudRate').value = String(self.config.baudRate);
+                    if (self.config.unit) document.getElementById('unitSelect').value = String(self.config.unit);
+                }
+            } catch {}
+            renderWeight();
+        })();
+    </script>
+</body>
+</html>

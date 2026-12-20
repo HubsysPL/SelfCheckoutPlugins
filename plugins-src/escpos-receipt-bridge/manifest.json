@@ -1,0 +1,36 @@
+{
+  "id": "escpos-receipt-bridge",
+  "name": "Drukarka paragonów ESC/POS (80 mm)",
+  "version": "1.0.0",
+  "description": "Mostek drukowania paragonów niefiskalnych na fizycznych drukarkach termicznych 80/58 mm USB/Serial (Epson TM-T88, Xprinter, ZJ-8250) przez Web Serial API.",
+  "author": "HubsysPL",
+  "license": "MIT",
+  "entry": "",
+  "launchUrl": "/plugins/escpos-receipt-bridge/app",
+  "minAppVersion": "1.5.0",
+  "bundled": false,
+  "defaultEnabled": false,
+  "permissions": [
+    "settings:read",
+    "transaction:read",
+    "routes:register"
+  ],
+  "config": {
+    "paperWidth": {
+      "type": "enum",
+      "label": "Szerokość rolki papieru",
+      "options": ["80mm", "58mm"],
+      "default": "80mm"
+    },
+    "autoCut": {
+      "type": "boolean",
+      "label": "Automatyczne obcinanie papieru (GS V)",
+      "default": true
+    },
+    "headerNote": {
+      "type": "string",
+      "label": "Nagłówek wydruku niefiskalnego",
+      "default": "PARAGON ZABAWKOWY / EDUKACYJNY"
+    }
+  }
+}

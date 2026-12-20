@@ -1,0 +1,31 @@
+{
+  "id": "usb-scale-bridge",
+  "name": "Waga USB / HX711 (Web Serial)",
+  "version": "1.0.0",
+  "description": "Odczyt wagi na żywo z taniego modułu HX711 + Arduino/ESP32 lub wagi sklepowej RS232 (CAS/Dibal przez konwerter USB-FTDI) z tarowaniem i kalibracją.",
+  "author": "HubsysPL",
+  "license": "MIT",
+  "entry": "",
+  "launchUrl": "/plugins/usb-scale-bridge/app",
+  "minAppVersion": "1.5.0",
+  "bundled": false,
+  "defaultEnabled": false,
+  "permissions": [
+    "settings:read",
+    "routes:register"
+  ],
+  "config": {
+    "baudRate": {
+      "type": "enum",
+      "label": "Domyślna prędkość portu (baud)",
+      "options": ["9600", "57600", "115200"],
+      "default": "9600"
+    },
+    "unit": {
+      "type": "enum",
+      "label": "Jednostka wyświetlania",
+      "options": ["kg", "g"],
+      "default": "kg"
+    }
+  }
+}

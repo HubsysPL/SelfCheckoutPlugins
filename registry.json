@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-20T14:35:00Z",
+  "updatedAt": "2026-12-20T18:25:00Z",
   "plugins": [
     {
       "id": "customer-portal",
@@ -27,6 +27,103 @@
       },
       "downloadUrl": "https://raw.githubusercontent.com/HubsysPL/SelfCheckoutPlugins/main/packages/customer-portal-1.0.0.zip",
       "sha256": "73da122bc5c9848aa99a531c54c252fedd4df2016cd833dc299031525e0514d8"
+    },
+    {
+      "id": "barcode-labels",
+      "name": "Generator etykiet EAN-13 (A4)",
+      "version": "1.0.0",
+      "description": "Generuje i drukuje arkusze A4 z kodami kreskowymi EAN-13 produktów do wycięcia i naklejenia na artykuły lub zabawki w trybie edukacyjnym.",
+      "author": "HubsysPL",
+      "license": "MIT",
+      "launchUrl": "/plugins/barcode-labels/app",
+      "minAppVersion": "1.5.0",
+      "verified": true,
+      "permissions": [
+        "settings:read",
+        "routes:register"
+      ],
+      "config": {
+        "columns": {
+          "type": "enum",
+          "label": "Liczba kolumn na arkuszu A4",
+          "options": ["2", "3", "4"],
+          "default": "3"
+        },
+        "showPrice": {
+          "type": "boolean",
+          "label": "Pokazuj cenę na etykiecie",
+          "default": true
+        }
+      },
+      "downloadUrl": "https://raw.githubusercontent.com/HubsysPL/SelfCheckoutPlugins/main/packages/barcode-labels-1.0.0.zip",
+      "sha256": "241719cc00176ad8e51f4b81cf4ac58f6421f9899e99f5dbadb72e6e842de33a"
+    },
+    {
+      "id": "escpos-receipt-bridge",
+      "name": "Drukarka paragonów ESC/POS (80 mm)",
+      "version": "1.0.0",
+      "description": "Mostek drukowania paragonów niefiskalnych na fizycznych drukarkach termicznych 80/58 mm USB/Serial (Epson TM-T88, Xprinter, ZJ-8250) przez Web Serial API.",
+      "author": "HubsysPL",
+      "license": "MIT",
+      "launchUrl": "/plugins/escpos-receipt-bridge/app",
+      "minAppVersion": "1.5.0",
+      "verified": true,
+      "permissions": [
+        "settings:read",
+        "transaction:read",
+        "routes:register"
+      ],
+      "config": {
+        "paperWidth": {
+          "type": "enum",
+          "label": "Szerokość rolki papieru",
+          "options": ["80mm", "58mm"],
+          "default": "80mm"
+        },
+        "autoCut": {
+          "type": "boolean",
+          "label": "Automatyczne obcinanie papieru (GS V)",
+          "default": true
+        },
+        "headerNote": {
+          "type": "string",
+          "label": "Nagłówek wydruku niefiskalnego",
+          "default": "PARAGON ZABAWKOWY / EDUKACYJNY"
+        }
+      },
+      "downloadUrl": "https://raw.githubusercontent.com/HubsysPL/SelfCheckoutPlugins/main/packages/escpos-receipt-bridge-1.0.0.zip",
+      "sha256": "9971ab5d80b647867bfa4da30b2d1365ea9c2174fd00ec348703951dbffcc98e"
+    },
+    {
+      "id": "usb-scale-bridge",
+      "name": "Waga USB / HX711 (Web Serial)",
+      "version": "1.0.0",
+      "description": "Odczyt wagi na żywo z taniego modułu HX711 + Arduino/ESP32 lub wagi sklepowej RS232 (CAS/Dibal przez konwerter USB-FTDI) z tarowaniem i kalibracją.",
+      "author": "HubsysPL",
+      "license": "MIT",
+      "launchUrl": "/plugins/usb-scale-bridge/app",
+      "minAppVersion": "1.5.0",
+      "verified": true,
+      "permissions": [
+        "settings:read",
+        "routes:register"
+      ],
+      "config": {
+        "baudRate": {
+          "type": "enum",
+          "label": "Domyślna prędkość portu (baud)",
+          "options": ["9600", "57600", "115200"],
+          "default": "9600"
+        },
+        "unit": {
+          "type": "enum",
+          "label": "Jednostka wyświetlania",
+          "options": ["kg", "g"],
+          "default": "kg"
+        }
+      },
+      "downloadUrl": "https://raw.githubusercontent.com/HubsysPL/SelfCheckoutPlugins/main/packages/usb-scale-bridge-1.0.0.zip",
+      "sha256": "15bbf6ba4881f02cabca750ec3a506c1e086199a4d90c9e5f5a463ac206a72ba"
     }
   ]
 }

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generator etykiet EAN-13 — Self Checkout Simulator</title>
+    <link href="/assets/vendor/bootstrap.min.css" rel="stylesheet">
+    <link href="/src/themes.css" rel="stylesheet">
+    <script src="/src/themes.js"></script>
+    <script>if (window.SCSTheme) window.SCSTheme.initTheme('admin');</script>
+    <style>
+        body { background: var(--scs-bg, #f1f5f9); color: var(--scs-text, #0f172a); }
+        .labels-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+        .label-card {
+            background: #ffffff;
+            color: #0f172a;
+            border: 1px dashed #94a3b8;
+            border-radius: 8px;
+            padding: 10px 12px;
+            text-align: center;
+            break-inside: avoid;
+        }
+        .label-store { font-size: 0.68rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em; }
+        .label-name { font-size: 0.9rem; font-weight: 700; margin: 2px 0 4px; line-height: 1.2; }
+        .label-price { font-size: 1.05rem; font-weight: 800; color: #1d4ed8; margin-bottom: 4px; }
+        .label-svg { width: 100%; max-width: 190px; height: 48px; display: block; margin: 0 auto; }
+        .label-code { font-family: ui-monospace, monospace; font-size: 0.74rem; letter-spacing: 0.12em; margin-top: 2px; }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #fff !important; }
+            .container { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-4">
+        <div class="card p-3 mb-4 no-print">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <h4 class="mb-0">🏷️ Generator etykiet EAN-13 (A4)</h4>
+                    <div class="small text-muted">Wybierz produkty i wydrukuj naklejki do skanowania na kasie samoobsługowej.</div>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="/admin" class="btn btn-sm btn-outline-secondary">← Panel Admina</a>
+                    <button type="button" class="btn btn-sm btn-primary" onclick="window.print()">🖨️ Drukuj arkusz A4</button>
+                </div>
+            </div>
+            <div class="row g-2 mt-3 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label small mb-1">Kategoria</label>
+                    <select id="catFilter" class="form-select form-select-sm" onchange="renderLabels()"></select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small mb-1">Szukaj</label>
+                    <input type="search" id="searchInput" class="form-control form-control-sm" placeholder="Nazwa lub kod..." oninput="renderLabels()">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small mb-1">Kolumny A4</label>
+                    <select id="colsSelect" class="form-select form-select-sm" onchange="renderLabels()">
+                        <option value="2">2 kolumny</option>
+                        <option value="3" selected>3 kolumny</option>
+                        <option value="4">4 kolumny</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-check form-switch mb-1">
+                        <input class="form-check-input" type="checkbox" id="showPriceCheck" checked onchange="renderLabels()">
+                        <label class="form-check-label small" for="showPriceCheck">Pokazuj cenę</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="labelsGrid" class="labels-grid"></div>
+    </div>
+
+    <script>
+        const EAN_L = ['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'];
+        const EAN_G = ['0100111','0110011','0011011','0100001','0011101','0111001','0000101','0010001','0001001','0010111'];
+        const EAN_R = ['1110010','1100110','1101100','1000010','1011100','1001110','1010000','1000100','1001000','1110100'];
+        const EAN_PARITY = ['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'];
+
+        function encodeEan13Bits(raw) {
+            const digits = String(raw || '').replace(/\D/g, '').padStart(13, '0').slice(0, 13);
+            const first = Number(digits[0]);
+            const parity = EAN_PARITY[first] || EAN_PARITY[0];
+            let bits = '101';
+            for (let i = 1; i <= 6; i++) {
+                const d = Number(digits[i]);
+                bits += parity[i - 1] === 'G' ? EAN_G[d] : EAN_L[d];
+            }
+            bits += '01010';
+            for (let i = 7; i <= 12; i++) {
+                bits += EAN_R[Number(digits[i])];
+            }
+            bits += '101';
+            return bits;
+        }
+
+        function barcodeSvg(code) {
+            const bits = encodeEan13Bits(code);
+            let rects = '';
+            for (let i = 0; i < bits.length; i++) {
+                if (bits[i] === '1') rects += `<rect x="${i * 2}" y="0" width="2" height="48" fill="#0f172a"/>`;
+            }
+            return `<svg class="label-svg" viewBox="0 0 ${bits.length * 2} 48" preserveAspectRatio="none" aria-hidden="true">${rects}</svg>`;
+        }
+
+        function escapeHtml(text) {
+            return String(text ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+        }
+
+        let allProducts = [];
+        let storeName = 'Demo Market';
+        let currency = 'zł';
+
+        async function init() {
+            const [prodRes, setRes, plugRes] = await Promise.all([
+                fetch('/api/products'),
+                fetch('/api/settings'),
+                fetch('/api/plugins/enabled')
+            ]);
+            allProducts = await prodRes.json();
+            const settings = await setRes.json();
+            storeName = settings.storeName || 'Demo Market';
+            currency = settings.currency || 'zł';
+
+            const enabled = (await plugRes.json()).data || [];
+            const self = enabled.find(p => p.id === 'barcode-labels');
+            if (self?.config) {
+                if (self.config.columns) document.getElementById('colsSelect').value = String(self.config.columns);
+                if (self.config.showPrice !== undefined) document.getElementById('showPriceCheck').checked = Boolean(self.config.showPrice);
+            }
+
+            const cats = [...new Set(allProducts.map(p => p.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pl'));
+            document.getElementById('catFilter').innerHTML = '<option value="">Wszystkie kategorie</option>' + cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+            renderLabels();
+        }
+
+        function renderLabels() {
+            const cat = document.getElementById('catFilter').value;
+            const q = document.getElementById('searchInput').value.trim().toLowerCase();
+            const cols = Number(document.getElementById('colsSelect').value) || 3;
+            const showPrice = document.getElementById('showPriceCheck').checked;
+            const grid = document.getElementById('labelsGrid');
+            grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+
+            const filtered = allProducts.filter(p => {
+                if (cat && p.category !== cat) return false;
+                if (q && !`${p.name} ${p.barcode}`.toLowerCase().includes(q)) return false;
+                return true;
+            }).slice(0, 120);
+
+            grid.innerHTML = filtered.map(p => `
+                <div class="label-card">
+                    <div class="label-store">${escapeHtml(storeName)}</div>
+                    <div class="label-name">${escapeHtml(p.name)}</div>
+                    ${showPrice ? `<div class="label-price">${Number(p.price || 0).toFixed(2).replace('.', ',')} ${escapeHtml(currency)} / ${escapeHtml(p.unit || 'szt.')}</div>` : ''}
+                    ${barcodeSvg(p.barcode)}
+                    <div class="label-code">${escapeHtml(p.barcode)}</div>
+                </div>
+            `).join('') || '<div class="text-muted">Brak produktów pasujących do filtra.</div>';
+        }
+
+        init();
+    </script>
+</body>
+</html>
